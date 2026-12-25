@@ -1,5 +1,6 @@
 import os
 import sqlite3
+import time
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -38,12 +39,21 @@ def ask_ai(text):
     for role, message in load_history():
         history.append(types.Content(role=role, parts=[types.Part(text=message)]))
     history.append(types.Content(role="user", parts=[types.Part(text=text)]))
+    response = None
+    for attempt in range(2):
+        try:
+            response = client.models.generate_content(
+                model="gemini-3.5-flash",
+                contents=history,
+                config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+            )
+            break
+        except Exception as e:
+            print("AI error, attempt", attempt + 1, ":", e)
+            time.sleep(2)
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash",
-        contents=history,
-        config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
-    )
+    if response is None:
+        raise Exception("AI failed after retries")
 
     save_message("user", text)
     save_message("model", response.text)
