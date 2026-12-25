@@ -23,6 +23,12 @@
   const input = document.getElementById("message");
   const sendBtn = document.getElementById("send");
 
+  let sessionId = localStorage.getItem("sessionId");
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    localStorage.setItem("sessionId", sessionId);
+  }
+
   function addMessage(text, who) {
     const div = document.createElement("div");
     div.className = who;
@@ -44,10 +50,10 @@
       const response = await fetch("/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text })
+        body: JSON.stringify({ message: text, session_id: sessionId })
       });
       const data = await response.json();
-      chat.lastChild.textContent = response.ok ? data.reply : "Error: " + (typeof data.detail === "string" ? data.detail : "Please check your message.");
+      chat.lastChild.textContent = response.ok ? data.reply : "Error: " + (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail));
     } catch (err) {
       chat.lastChild.textContent = "Could not reach the server.";
     }
